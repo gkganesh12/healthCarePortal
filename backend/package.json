@@ -20,6 +20,9 @@
     "moment": "^2.29.4",
     "uuid": "^9.0.1"
   },
+  "engines": {
+    "node": "18.x"
+  },
   "devDependencies": {
     "nodemon": "^3.0.2"
   },
