@@ -65,4 +65,17 @@ export const appointmentsAPI = {
   cancelAppointment: (id) => api.delete(`/appointments/${id}`),
 };
 
+// Activity Logs API
+export const logsAPI = {
+  getUserLogs: (userId, filters = {}) => {
+    const params = new URLSearchParams(filters).toString();
+    return api.get(`/logs/user/${userId}?${params}`);
+  },
+  getUserSummary: (userId, days = 7) => api.get(`/logs/summary/${userId}?days=${days}`),
+  getSecurityAlerts: (hours = 24) => api.get(`/logs/security-alerts?hours=${hours}`),
+  getSystemStats: (days = 7) => api.get(`/logs/stats?days=${days}`),
+  searchLogs: (searchCriteria) => api.post('/logs/search', searchCriteria),
+  createManualLog: (logData) => api.post('/logs/manual', logData),
+};
+
 export default api;

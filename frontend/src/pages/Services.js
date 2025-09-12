@@ -3,7 +3,7 @@ import { appointmentsAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const Services = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('services');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

@@ -49,6 +49,17 @@ const Navbar = () => {
               Contact
             </Link>
 
+            {/* Authenticated User Links */}
+            {user && (
+              <Link
+                to="/activity-logs"
+                className={`nav-link ${isActive('/activity-logs') ? 'active' : ''}`}
+              >
+                <i className="fas fa-chart-line"></i>
+                Activity
+              </Link>
+            )}
+
             {/* Auth Section */}
             {user ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
