@@ -1,0 +1,68 @@
+import axios from 'axios';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+
+// Create axios instance
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Add token to requests if available
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Handle token expiration
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth API
+export const authAPI = {
+  register: (userData) => api.post('/auth/register', userData),
+  login: (credentials) => api.post('/auth/login', credentials),
+  getProfile: () => api.get('/auth/profile'),
+};
+
+// Resources API
+export const resourcesAPI = {
+  getAll: () => api.get('/resources'),
+  getById: (id) => api.get(`/resources/${id}`),
+  create: (resourceData) => api.post('/resources', resourceData),
+};
+
+// Messages API
+export const messagesAPI = {
+  create: (messageData) => api.post('/messages', messageData),
+  getAll: () => api.get('/messages'),
+  getUserMessages: () => api.get('/messages/my-messages'),
+};
+
+// Appointments API
+export const appointmentsAPI = {
+  getDoctors: () => api.get('/appointments/doctors'),
+  getDoctorsByDepartment: (department) => api.get(`/appointments/doctors/department/${department}`),
+  getDepartments: () => api.get('/appointments/departments'),
+  bookAppointment: (appointmentData) => api.post('/appointments/book', appointmentData),
+  getMyAppointments: () => api.get('/appointments/my-appointments'),
+  getAllAppointments: () => api.get('/appointments/all'),
+  updateAppointmentStatus: (id, status) => api.patch(`/appointments/${id}/status`, { status }),
+  cancelAppointment: (id) => api.delete(`/appointments/${id}`),
+};
+
+export default api;

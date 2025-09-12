@@ -1,0 +1,19 @@
+{
+  "name": "mitali-health-project",
+  "version": "1.0.0",
+  "description": "Health Management System with React frontend and Node.js backend",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd backend && npm run dev",
+    "client": "cd frontend && npm start",
+    "build": "cd frontend && npm run build",
+    "install-deps": "npm install && cd frontend && npm install && cd ../backend && npm install"
+  },
+  "keywords": ["health", "management", "react", "nodejs", "mysql"],
+  "author": "Mitali Health Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
