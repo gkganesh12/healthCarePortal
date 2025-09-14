@@ -78,4 +78,27 @@ export const logsAPI = {
   createManualLog: (logData) => api.post('/logs/manual', logData),
 };
 
+// Admin API
+export const adminAPI = {
+  getUsers: () => api.get('/admin/users'),
+  getUserById: (id) => api.get(`/admin/users/${id}`),
+  createUser: (userData) => api.post('/admin/users', userData),
+  updateUser: (id, userData) => api.put(`/admin/users/${id}`, userData),
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  getStats: () => api.get('/admin/stats'),
+  getLogs: (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return api.get(`/admin/logs?${queryString}`);
+  },
+};
+
+// Doctor API
+export const doctorAPI = {
+  getMyAppointments: () => api.get('/doctors/my-appointments'),
+  getMyPatients: () => api.get('/doctors/my-patients'),
+  getPatientAppointments: (patientId) => api.get(`/doctors/patients/${patientId}/appointments`),
+  updateAppointmentNotes: (id, notes) => api.patch(`/doctors/appointments/${id}/notes`, { notes }),
+  getStats: () => api.get('/doctors/stats'),
+};
+
 export default api;

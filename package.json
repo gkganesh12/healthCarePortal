@@ -1,5 +1,5 @@
 {
-  "name": "mitali-health-project",
+  "name": "healthcareportal-frontend",
   "version": "1.0.0",
   "description": "Health Management System with React frontend and Node.js backend",
   "main": "index.js",

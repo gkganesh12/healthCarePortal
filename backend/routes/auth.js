@@ -19,7 +19,11 @@ router.post('/register', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { name, email, password } = req.body;
+    const { name, email, password, role } = req.body;
+
+    // Validate role
+    const validRoles = ['patient', 'doctor', 'admin'];
+    const userRole = validRoles.includes(role) ? role : 'patient';
 
     // Check if user already exists
     const [existingUsers] = await pool.execute(
@@ -37,8 +41,8 @@ router.post('/register', [
 
     // Insert new user
     const [result] = await pool.execute(
-      'INSERT INTO users (name, email, password) VALUES (?, ?, ?)',
-      [name, email, hashedPassword]
+      'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+      [name, email, hashedPassword, userRole]
     );
 
     // Generate JWT token
@@ -54,7 +58,8 @@ router.post('/register', [
       user: {
         id: result.insertId,
         name,
-        email
+        email,
+        role: userRole
       }
     });
   } catch (error) {
@@ -78,7 +83,7 @@ router.post('/login', [
 
     // Find user by email
     const [users] = await pool.execute(
-      'SELECT id, name, email, password FROM users WHERE email = ?',
+      'SELECT id, name, email, password, role FROM users WHERE email = ?',
       [email]
     );
 
@@ -107,7 +112,8 @@ router.post('/login', [
       user: {
         id: user.id,
         name: user.name,
-        email: user.email
+        email: user.email,
+        role: user.role
       }
     });
   } catch (error) {

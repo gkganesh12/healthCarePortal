@@ -1,5 +1,5 @@
 {
-  "name": "health-backend",
+  "name": "healthcareportal-backend",
   "version": "1.0.0",
   "description": "Backend API for Health Management System",
   "main": "server.js",

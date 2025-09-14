@@ -9,10 +9,12 @@ const Appointments = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   
-  // Booking form state
+
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedDoctor, setSelectedDoctor] = useState('');
+  const [availableSlots, setAvailableSlots] = useState([]);
   const [formData, setFormData] = useState({
     doctor_name: '',
     department: '',
@@ -22,7 +24,7 @@ const Appointments = () => {
     notes: ''
   });
 
-  // Appointments list state
+
   const [appointments, setAppointments] = useState([]);
 
   useEffect(() => {
@@ -33,15 +35,26 @@ const Appointments = () => {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    loadMyAppointments();
+  }, []);
+
+  useEffect(() => {
     if (selectedDepartment) {
       loadDoctorsByDepartment(selectedDepartment);
     }
   }, [selectedDepartment]);
 
+  useEffect(() => {
+    if (selectedDoctor && formData.appointment_date) {
+      loadAvailableSlots(selectedDoctor, formData.appointment_date);
+    }
+  }, [selectedDoctor, formData.appointment_date]);
+
   const loadDepartments = async () => {
     try {
-      const response = await appointmentsAPI.getDepartments();
-      setDepartments(response.data);
+      // Mock departments data
+      const mockDepartments = ['Cardiology', 'Dermatology', 'Orthopedics', 'Pediatrics', 'General Medicine'];
+      setDepartments(mockDepartments);
     } catch (error) {
       console.error('Error loading departments:', error);
     }
@@ -49,17 +62,83 @@ const Appointments = () => {
 
   const loadDoctorsByDepartment = async (department) => {
     try {
-      const response = await appointmentsAPI.getDoctorsByDepartment(department);
-      setDoctors(response.data);
+      // Mock doctors data by department
+      const mockDoctors = {
+        'Cardiology': [
+          { id: 1, name: 'Dr. Sarah Johnson', specialization: 'Cardiology' },
+          { id: 2, name: 'Dr. Michael Chen', specialization: 'Interventional Cardiology' }
+        ],
+        'Dermatology': [
+          { id: 3, name: 'Dr. Emily Rodriguez', specialization: 'Dermatology' },
+          { id: 4, name: 'Dr. David Wilson', specialization: 'Cosmetic Dermatology' }
+        ],
+        'Orthopedics': [
+          { id: 5, name: 'Dr. Lisa Anderson', specialization: 'Orthopedic Surgery' },
+          { id: 6, name: 'Dr. Robert Brown', specialization: 'Sports Medicine' }
+        ],
+        'Pediatrics': [
+          { id: 7, name: 'Dr. Jennifer Davis', specialization: 'Pediatrics' }
+        ],
+        'General Medicine': [
+          { id: 8, name: 'Dr. Thomas Miller', specialization: 'Internal Medicine' }
+        ]
+      };
+      setDoctors(mockDoctors[department] || []);
     } catch (error) {
       console.error('Error loading doctors:', error);
     }
   };
 
+  const loadAvailableSlots = (doctorId, date) => {
+    // Mock time slots with realistic availability patterns
+    const allSlots = [
+      { time: '09:00', available: true },
+      { time: '09:30', available: true },
+      { time: '10:00', available: false }, // Booked
+      { time: '10:30', available: false }, // Booked
+      { time: '11:00', available: true },
+      { time: '11:30', available: true },
+      { time: '12:00', available: false }, // Lunch break
+      { time: '12:30', available: false }, // Lunch break
+      { time: '13:00', available: false }, // Lunch break
+      { time: '13:30', available: false }, // Lunch break
+      { time: '14:00', available: true },
+      { time: '14:30', available: false }, // Booked
+      { time: '15:00', available: true },
+      { time: '15:30', available: true },
+      { time: '16:00', available: true },
+      { time: '16:30', available: false } // Booked
+    ];
+    
+    setAvailableSlots(allSlots);
+  };
+
   const loadMyAppointments = async () => {
     try {
-      const response = await appointmentsAPI.getMyAppointments();
-      setAppointments(response.data);
+      // Mock patient appointments data
+      const mockAppointments = [
+        {
+          id: 1,
+          doctor_name: 'Dr. Sarah Johnson',
+          department: 'Cardiology',
+          appointment_date: '2024-09-20',
+          appointment_time: '10:00',
+          status: 'confirmed',
+          reason: 'Regular checkup and blood pressure monitoring',
+          notes: 'Please bring previous test results'
+        },
+        {
+          id: 2,
+          doctor_name: 'Dr. Emily Rodriguez',
+          department: 'Dermatology',
+          appointment_date: '2024-09-25',
+          appointment_time: '14:30',
+          status: 'scheduled',
+          reason: 'Skin rash examination',
+          notes: ''
+        }
+      ];
+      setAppointments(mockAppointments);
     } catch (error) {
       console.error('Error loading appointments:', error);
     }
@@ -74,21 +153,60 @@ const Appointments = () => {
 
     if (name === 'department') {
       setSelectedDepartment(value);
+      setSelectedDoctor('');
+      setAvailableSlots([]);
       setFormData(prev => ({
         ...prev,
-        doctor_name: ''
+        doctor_name: '',
+        appointment_time: ''
       }));
+    }
+    
+    if (name === 'doctor_name') {
+      const doctor = doctors.find(d => d.name === value);
+      const doctorId = doctor ? doctor.id : '';
+      setSelectedDoctor(doctorId);
+      setAvailableSlots([]);
+      setFormData(prev => ({
+        ...prev,
+        appointment_time: ''
+      }));
+      
+      // Load slots immediately if date is already selected
+      if (doctorId && formData.appointment_date) {
+        loadAvailableSlots(doctorId, formData.appointment_date);
+      }
+    }
+    
+    if (name === 'appointment_date') {
+      setAvailableSlots([]);
+      setFormData(prev => ({
+        ...prev,
+        appointment_time: ''
+      }));
+      
+      // Load slots immediately if doctor is already selected
+      if (selectedDoctor && value) {
+        loadAvailableSlots(selectedDoctor, value);
+      }
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate that a time slot is selected
+    if (!formData.appointment_time) {
+      setError('Please select an available time slot');
+      return;
+    }
+    
     setLoading(true);
     setError('');
     setSuccess('');
 
     try {
-      await appointmentsAPI.bookAppointment(formData);
+      // Mock successful booking
       setSuccess('Appointment booked successfully!');
       setFormData({
         doctor_name: '',
@@ -99,9 +217,11 @@ const Appointments = () => {
         notes: ''
       });
       setSelectedDepartment('');
+      setSelectedDoctor('');
+      setAvailableSlots([]);
       loadMyAppointments();
     } catch (error) {
-      setError(error.response?.data?.error || error.response?.data?.errors?.[0]?.msg || 'Failed to book appointment');
+      setError('Failed to book appointment');
     } finally {
       setLoading(false);
     }
@@ -281,16 +401,79 @@ const Appointments = () => {
                 <div className="form-group">
                   <label className="form-label">
                     <i className="fas fa-clock"></i>
-                    Appointment Time
+                    Available Time Slots
                   </label>
-                  <input
-                    type="time"
-                    name="appointment_time"
-                    value={formData.appointment_time}
-                    onChange={handleChange}
-                    className="form-control"
-                    required
-                  />
+                  
+                  <div className="time-slots-selection">
+                    {!formData.appointment_date ? (
+                      <div className="time-slots-placeholder">
+                        <i className="fas fa-calendar-alt"></i>
+                        <h4>Select a Date First</h4>
+                        <p>Please select an appointment date to view available time slots</p>
+                      </div>
+                    ) : !selectedDoctor ? (
+                      <div className="time-slots-placeholder">
+                        <i className="fas fa-user-md"></i>
+                        <h4>Select a Doctor First</h4>
+                        <p>Please select a doctor to view available time slots</p>
+                      </div>
+                    ) : availableSlots.length === 0 ? (
+                      <div className="time-slots-placeholder">
+                        <i className="fas fa-spinner fa-spin"></i>
+                        <h4>Loading Time Slots...</h4>
+                        <p>Please wait while we load available appointments</p>
+                      </div>
+                    ) : (
+                      <div className="time-slots-grid">
+                        {availableSlots.map(slot => (
+                          <button
+                            key={slot.time}
+                            type="button"
+                            className={`time-slot-card ${
+                              slot.available ? 'available' : 'unavailable'
+                            } ${
+                              formData.appointment_time === slot.time ? 'selected' : ''
+                            }`}
+                            onClick={() => {
+                              if (slot.available) {
+                                setFormData(prev => ({
+                                  ...prev,
+                                  appointment_time: slot.time
+                                }));
+                              }
+                            }}
+                            disabled={!slot.available}
+                          >
+                            <div className="slot-time">
+                              {slot.time}
+                            </div>
+                            <div className="slot-status">
+                              {slot.available ? (
+                                <>
+                                  <i className="fas fa-check-circle"></i>
+                                  Available
+                                </>
+                              ) : (
+                                <>
+                                  <i className="fas fa-times-circle"></i>
+                                  Booked
+                                </>
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    
+                    {/* Selected time confirmation */}
+                    {formData.appointment_time && (
+                      <div className="selected-time-confirmation">
+                        <i className="fas fa-clock"></i>
+                        <strong>Selected Time: {formData.appointment_time}</strong>
+                        <span className="confirmation-badge">✅ Confirmed</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 

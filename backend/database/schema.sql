@@ -7,6 +7,7 @@ CREATE TABLE users (
   name VARCHAR(100) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   password VARCHAR(255) NOT NULL,
+  role ENUM('patient', 'doctor', 'admin') DEFAULT 'patient',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -68,7 +69,7 @@ INSERT INTO doctors (name, department, specialization, email, phone) VALUES
 
 -- Insert sample data
 INSERT INTO resources (title, description, link) VALUES
-('Mental Health Resources', 'Comprehensive guide to mental health support and counseling services', 'https://example.com/mental-health'),
-('Nutrition Guidelines', 'Evidence-based nutrition recommendations for healthy living', 'https://example.com/nutrition'),
-('Exercise Programs', 'Structured fitness programs for different age groups and fitness levels', 'https://example.com/exercise'),
-('Preventive Care', 'Information about regular health screenings and preventive measures', 'https://example.com/preventive-care');
+('Mental Health Resources', 'Comprehensive guide to mental health support and counseling services', 'https://arxiv.org/pdf/2502.00451'),
+('Nutrition Guidelines', 'Evidence-based nutrition recommendations for healthy living', 'https://www.who.int/en/news-room/fact-sheets/detail/healthy-diet?utm_source=chatgpt.com'),
+('Exercise Programs', 'Structured fitness programs for different age groups and fitness levels', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11309647/?utm_source=chatgpt.com'),
+('Preventive Care', 'Information about regular health screenings and preventive measures', 'https://bmcmedicine.biomedcentral.com/articles/10.1186/s12916-024-03588-5/metrics?utm_source=chatgpt.com');

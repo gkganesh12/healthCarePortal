@@ -13,13 +13,16 @@ const Services = () => {
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [selectedDoctor, setSelectedDoctor] = useState('');
+  const [availableSlots, setAvailableSlots] = useState([]);
   const [formData, setFormData] = useState({
     doctor_name: '',
     department: '',
     appointment_date: '',
     appointment_time: '',
     reason: '',
-    notes: ''
+    notes: '',
+    medical_report: null
   });
 
   // Appointments list state
@@ -40,10 +43,17 @@ const Services = () => {
     }
   }, [selectedDepartment]);
 
+  useEffect(() => {
+    if (selectedDoctor && formData.appointment_date) {
+      loadAvailableSlots(selectedDoctor, formData.appointment_date);
+    }
+  }, [selectedDoctor, formData.appointment_date]);
+
   const loadDepartments = async () => {
     try {
-      const response = await appointmentsAPI.getDepartments();
-      setDepartments(response.data);
+      // Mock departments data
+      const mockDepartments = ['Cardiology', 'Dermatology', 'Orthopedics', 'Pediatrics', 'General Medicine'];
+      setDepartments(mockDepartments);
     } catch (error) {
       console.error('Error loading departments:', error);
     }
@@ -51,11 +61,55 @@ const Services = () => {
 
   const loadDoctorsByDepartment = async (department) => {
     try {
-      const response = await appointmentsAPI.getDoctorsByDepartment(department);
-      setDoctors(response.data);
+      // Mock doctors data by department
+      const mockDoctors = {
+        'Cardiology': [
+          { id: 1, name: 'Dr. Sarah Johnson', specialization: 'Cardiology' },
+          { id: 2, name: 'Dr. Michael Chen', specialization: 'Interventional Cardiology' }
+        ],
+        'Dermatology': [
+          { id: 3, name: 'Dr. Emily Rodriguez', specialization: 'Dermatology' },
+          { id: 4, name: 'Dr. David Wilson', specialization: 'Cosmetic Dermatology' }
+        ],
+        'Orthopedics': [
+          { id: 5, name: 'Dr. Lisa Anderson', specialization: 'Orthopedic Surgery' },
+          { id: 6, name: 'Dr. Robert Brown', specialization: 'Sports Medicine' }
+        ],
+        'Pediatrics': [
+          { id: 7, name: 'Dr. Jennifer Davis', specialization: 'Pediatrics' }
+        ],
+        'General Medicine': [
+          { id: 8, name: 'Dr. Thomas Miller', specialization: 'Internal Medicine' }
+        ]
+      };
+      setDoctors(mockDoctors[department] || []);
     } catch (error) {
       console.error('Error loading doctors:', error);
     }
+  };
+
+  const loadAvailableSlots = (doctorId, date) => {
+    // Mock time slots with realistic availability patterns
+    const allSlots = [
+      { time: '09:00', available: true },
+      { time: '09:30', available: true },
+      { time: '10:00', available: false }, // Booked
+      { time: '10:30', available: false }, // Booked
+      { time: '11:00', available: true },
+      { time: '11:30', available: true },
+      { time: '12:00', available: false }, // Lunch break
+      { time: '12:30', available: false }, // Lunch break
+      { time: '13:00', available: false }, // Lunch break
+      { time: '13:30', available: false }, // Lunch break
+      { time: '14:00', available: true },
+      { time: '14:30', available: false }, // Booked
+      { time: '15:00', available: true },
+      { time: '15:30', available: true },
+      { time: '16:00', available: true },
+      { time: '16:30', available: false } // Booked
+    ];
+    
+    setAvailableSlots(allSlots);
   };
 
   const loadMyAppointments = async () => {
@@ -68,18 +122,58 @@ const Services = () => {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-
-    if (name === 'department') {
-      setSelectedDepartment(value);
+    const { name, value, files } = e.target;
+    
+    if (name === 'medical_report') {
       setFormData(prev => ({
         ...prev,
-        doctor_name: ''
+        medical_report: files[0] || null
       }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+
+      if (name === 'department') {
+        setSelectedDepartment(value);
+        setSelectedDoctor('');
+        setAvailableSlots([]);
+        setFormData(prev => ({
+          ...prev,
+          doctor_name: '',
+          appointment_time: ''
+        }));
+      }
+      
+      if (name === 'doctor_name') {
+        const doctor = doctors.find(d => d.name === value);
+        const doctorId = doctor ? doctor.id : '';
+        setSelectedDoctor(doctorId);
+        setAvailableSlots([]);
+        setFormData(prev => ({
+          ...prev,
+          appointment_time: ''
+        }));
+        
+        // Load slots immediately if date is already selected
+        if (doctorId && formData.appointment_date) {
+          loadAvailableSlots(doctorId, formData.appointment_date);
+        }
+      }
+      
+      if (name === 'appointment_date') {
+        setAvailableSlots([]);
+        setFormData(prev => ({
+          ...prev,
+          appointment_time: ''
+        }));
+        
+        // Load slots immediately if doctor is already selected
+        if (selectedDoctor && value) {
+          loadAvailableSlots(selectedDoctor, value);
+        }
+      }
     }
   };
 
@@ -98,7 +192,8 @@ const Services = () => {
         appointment_date: '',
         appointment_time: '',
         reason: '',
-        notes: ''
+        notes: '',
+        medical_report: null
       });
       setSelectedDepartment('');
       if (activeTab === 'my-appointments') {
@@ -397,16 +492,79 @@ const Services = () => {
                 <div className="form-group">
                   <label className="form-label">
                     <i className="fas fa-clock"></i>
-                    Appointment Time
+                    Available Time Slots
                   </label>
-                  <input
-                    type="time"
-                    name="appointment_time"
-                    value={formData.appointment_time}
-                    onChange={handleChange}
-                    className="form-control"
-                    required
-                  />
+                  
+                  <div className="time-slots-selection">
+                    {!formData.appointment_date ? (
+                      <div className="time-slots-placeholder">
+                        <i className="fas fa-calendar-alt"></i>
+                        <h4>Select a Date First</h4>
+                        <p>Please select an appointment date to view available time slots</p>
+                      </div>
+                    ) : !selectedDoctor ? (
+                      <div className="time-slots-placeholder">
+                        <i className="fas fa-user-md"></i>
+                        <h4>Select a Doctor First</h4>
+                        <p>Please select a doctor to view available time slots</p>
+                      </div>
+                    ) : availableSlots.length === 0 ? (
+                      <div className="time-slots-placeholder">
+                        <i className="fas fa-spinner fa-spin"></i>
+                        <h4>Loading Time Slots...</h4>
+                        <p>Please wait while we load available appointments</p>
+                      </div>
+                    ) : (
+                      <div className="time-slots-grid">
+                        {availableSlots.map(slot => (
+                          <button
+                            key={slot.time}
+                            type="button"
+                            className={`time-slot-card ${
+                              slot.available ? 'available' : 'unavailable'
+                            } ${
+                              formData.appointment_time === slot.time ? 'selected' : ''
+                            }`}
+                            onClick={() => {
+                              if (slot.available) {
+                                setFormData(prev => ({
+                                  ...prev,
+                                  appointment_time: slot.time
+                                }));
+                              }
+                            }}
+                            disabled={!slot.available}
+                          >
+                            <div className="slot-time">
+                              {slot.time}
+                            </div>
+                            <div className="slot-status">
+                              {slot.available ? (
+                                <>
+                                  <i className="fas fa-check-circle"></i>
+                                  Available
+                                </>
+                              ) : (
+                                <>
+                                  <i className="fas fa-times-circle"></i>
+                                  Booked
+                                </>
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    
+                    {/* Selected time confirmation */}
+                    {formData.appointment_time && (
+                      <div className="selected-time-confirmation">
+                        <i className="fas fa-clock"></i>
+                        <strong>Selected Time: {formData.appointment_time}</strong>
+                        <span className="confirmation-badge">✅ Confirmed</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -439,6 +597,43 @@ const Services = () => {
                   rows="2"
                   placeholder="Any additional information you'd like to share..."
                 ></textarea>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">
+                  <i className="fas fa-file-medical"></i>
+                  Upload Medical Report (Optional)
+                </label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    name="medical_report"
+                    onChange={handleChange}
+                    className="form-control file-input"
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                    id="medical-report-upload"
+                  />
+                  <label htmlFor="medical-report-upload" className="file-upload-label">
+                    <i className="fas fa-cloud-upload-alt"></i>
+                    {formData.medical_report ? formData.medical_report.name : 'Choose file or drag here'}
+                  </label>
+                  <div className="file-upload-info">
+                    <small>Supported formats: PDF, JPG, PNG, DOC, DOCX (Max 10MB)</small>
+                  </div>
+                  {formData.medical_report && (
+                    <div className="uploaded-file-info">
+                      <i className="fas fa-file-alt"></i>
+                      <span>{formData.medical_report.name}</span>
+                      <button 
+                        type="button" 
+                        className="remove-file-btn"
+                        onClick={() => setFormData(prev => ({ ...prev, medical_report: null }))}
+                      >
+                        <i className="fas fa-times"></i>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <button 

@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { pool } = require('../config/database');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireAdmin, requireDoctorOrAdmin, requirePatient } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -46,8 +46,8 @@ router.get('/departments', async (req, res) => {
   }
 });
 
-// Book new appointment
-router.post('/book', authenticateToken, [
+// Book new appointment (patients only)
+router.post('/book', requirePatient, [
   body('doctor_name').trim().notEmpty().withMessage('Doctor name is required'),
   body('department').trim().notEmpty().withMessage('Department is required'),
   body('appointment_date').isDate().withMessage('Valid appointment date is required'),
@@ -119,8 +119,8 @@ router.get('/my-appointments', authenticateToken, async (req, res) => {
   }
 });
 
-// Get all appointments (admin only - for now just authenticated users)
-router.get('/all', authenticateToken, async (req, res) => {
+// Get all appointments (admin and doctors only)
+router.get('/all', requireDoctorOrAdmin, async (req, res) => {
   try {
     const [appointments] = await pool.execute(`
       SELECT a.id, a.doctor_name, a.department, a.appointment_date, a.appointment_time, 
@@ -136,8 +136,8 @@ router.get('/all', authenticateToken, async (req, res) => {
   }
 });
 
-// Update appointment status
-router.patch('/:id/status', authenticateToken, [
+// Update appointment status (doctors and admins only)
+router.patch('/:id/status', requireDoctorOrAdmin, [
   body('status').isIn(['scheduled', 'confirmed', 'completed', 'cancelled']).withMessage('Invalid status')
 ], async (req, res) => {
   try {
@@ -148,12 +148,11 @@ router.patch('/:id/status', authenticateToken, [
 
     const { id } = req.params;
     const { status } = req.body;
-    const userId = req.user.id;
 
-    // Check if appointment belongs to user
+    // Check if appointment exists (doctors and admins can update any appointment)
     const [appointments] = await pool.execute(
-      'SELECT id FROM appointments WHERE id = ? AND user_id = ?',
-      [id, userId]
+      'SELECT id FROM appointments WHERE id = ?',
+      [id]
     );
 
     if (appointments.length === 0) {
@@ -173,20 +172,26 @@ router.patch('/:id/status', authenticateToken, [
   }
 });
 
-// Cancel appointment
+// Cancel appointment (patients can only cancel their own, doctors/admins can cancel any)
 router.delete('/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
 
-    // Check if appointment belongs to user
-    const [appointments] = await pool.execute(
-      'SELECT id FROM appointments WHERE id = ? AND user_id = ?',
-      [id, userId]
-    );
+    // Role-based access control for cancellation
+    let whereClause = 'SELECT id, user_id FROM appointments WHERE id = ?';
+    let queryParams = [id];
+    
+    // If user is patient, they can only cancel their own appointments
+    if (req.user.role === 'patient') {
+      whereClause = 'SELECT id, user_id FROM appointments WHERE id = ? AND user_id = ?';
+      queryParams = [id, userId];
+    }
+    
+    const [appointments] = await pool.execute(whereClause, queryParams);
 
     if (appointments.length === 0) {
-      return res.status(404).json({ error: 'Appointment not found' });
+      return res.status(404).json({ error: 'Appointment not found or access denied' });
     }
 
     // Update appointment status to cancelled instead of deleting
